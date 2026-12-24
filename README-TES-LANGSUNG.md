@@ -3,6 +3,11 @@
 Belum dites fisik. Setelah clone/pull repo ini:
 
 1. Buka folder project di Unity 6.7, tunggu kompilasi (Console bersih?).
+   Scene `Assets/Scenes/Main.unity` terbuka otomatis. Kalau yang tampil
+   scene "Untitled", klik dua kali `Assets/Scenes/Main.unity` sekali;
+   dialog "Scene(s) Have Been Modified - Untitled" pilih **Don't Save**
+   (scene kosong bawaan, tidak perlu disimpan). Sesudah Main terbuka,
+   dialog itu tidak muncul lagi.
 2. Sekali di awal: **Ukkazu > Siapkan Project Android**.
 3. Colok HP (USB debugging), **File > Build And Run**. Izinkan kamera.
 

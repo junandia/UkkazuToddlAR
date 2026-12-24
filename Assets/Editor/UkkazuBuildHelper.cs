@@ -3,12 +3,49 @@
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace UkkazuToddlAR.EditorTools
 {
+    [InitializeOnLoad]
     public static class UkkazuBuildHelper
     {
+        const string MainScenePath = "Assets/Scenes/Main.unity";
+        const string SessionKey = "UkkazuToddlAR.MainSceneOpened";
+
+        static UkkazuBuildHelper()
+        {
+            // Project ini bootstrap dari kode di scene Main. Tanpa ini
+            // Unity membuka scene "Untitled" bawaan dan dialog
+            // "Scene(s) Have Been Modified" muncul terus saat build
+            // walau tidak ada yang diubah. Sekali per sesi editor,
+            // buka Main.unity menggantikan Untitled kosong.
+            EditorApplication.delayCall += EnsureMainSceneOpen;
+        }
+
+        static void EnsureMainSceneOpen()
+        {
+            if (SessionState.GetBool(SessionKey, false)) return;
+            SessionState.SetBool(SessionKey, true);
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            Scene active = SceneManager.GetActiveScene();
+            if (!string.IsNullOrEmpty(active.path)) return;
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(MainScenePath)
+                    == null) return;
+            EditorSceneManager.OpenScene(MainScenePath,
+                OpenSceneMode.Single);
+        }
+
+        static void EnsureBuildScenes()
+        {
+            EditorBuildSettings.scenes = new[]
+            {
+                new EditorBuildSettingsScene(MainScenePath, true)
+            };
+        }
+
         [MenuItem("Ukkazu/Siapkan Project Android")]
         public static void Prepare()
         {
@@ -28,6 +65,7 @@ namespace UkkazuToddlAR.EditorTools
                 AndroidSdkVersions.AndroidApiLevelAuto;
             EditorUserBuildSettings.SwitchActiveBuildTarget(
                 BuildTargetGroup.Android, BuildTarget.Android);
+            EnsureBuildScenes();
             AssetDatabase.SaveAssets();
             Debug.Log("Ukkazu ToddlAR: project siap. Colok HP " +
                       "(USB debugging), lalu Ukkazu > Build APK Tes, " +
