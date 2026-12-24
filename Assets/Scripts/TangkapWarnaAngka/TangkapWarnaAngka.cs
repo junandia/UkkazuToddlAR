@@ -202,8 +202,14 @@ namespace UkkazuToddlAR
                     PlayerPrefs.SetInt("ToddlARKidsSafetySeen", 1);
                     PlayerPrefs.Save();
                     kidsSafetyPanel.SetActive(false);
-                    kidsModePanel.SetActive(true);
                     Play(popClip);
+                    if (safetyContinue != null)
+                    {
+                        var cont = safetyContinue;
+                        safetyContinue = null;
+                        cont();
+                    }
+                    else kidsModePanel.SetActive(true);
                 }, 48);
 
             // Pengaturan orang tua.
@@ -372,13 +378,11 @@ namespace UkkazuToddlAR
         // ================= ALUR MAIN =================
         void EnterKidsGame()
         {
-            kidsActive = true;
-            if (hubPanel != null) hubPanel.SetActive(false);
-            PlayMelody(523.25f, 659.25f, 783.99f);
-            if (PlayerPrefs.GetInt("ToddlARKidsSafetySeen", 0) == 0)
-                kidsSafetyPanel.SetActive(true);
-            else
+            EnterWithSafety(() =>
+            {
+                kidsActive = true;
                 kidsModePanel.SetActive(true);
+            });
         }
 
         void StartKidsGame(KidsMode mode)
@@ -556,39 +560,8 @@ namespace UkkazuToddlAR
 
         void KidsUpdate()
         {
-            // Balon melayang + bergoyang, wajah/angka menghadap kamera.
-            foreach (var b in balloons)
-            {
-                if (b.go == null) continue;
-                float bob = Mathf.Sin(Time.time * 1.6f + b.phase) * 0.09f;
-                float sway = Mathf.Sin(Time.time * 1.1f + b.phase) * 0.06f;
-                float wig = Time.time < b.wiggleUntil
-                    ? Mathf.Sin(Time.time * 30f) * 0.05f : 0f;
-                b.go.transform.position = b.basePos +
-                    new Vector3(sway + wig, bob, 0f);
-                Vector3 toCam = PlayerCamera.transform.position -
-                    b.go.transform.position;
-                toCam.y = 0f;
-                if (toCam.sqrMagnitude > 0.01f)
-                    b.go.transform.rotation =
-                        Quaternion.LookRotation(-toCam, Vector3.up);
-            }
-            // Confetti bintang.
-            for (int i = confetti.Count - 1; i >= 0; i--)
-            {
-                var c = confetti[i];
-                c.life -= Time.deltaTime;
-                if (c.life <= 0f || c.go == null)
-                {
-                    if (c.go != null) Destroy(c.go);
-                    confetti.RemoveAt(i);
-                    continue;
-                }
-                c.vel += Vector3.down * 2.2f * Time.deltaTime;
-                c.go.transform.position += c.vel * Time.deltaTime;
-                c.go.transform.Rotate(180f * Time.deltaTime,
-                    240f * Time.deltaTime, 0f);
-            }
+            AnimateBalloons();
+            UpdateConfetti();
             if (kidsPraiseUntil > 0f && Time.time > kidsPraiseUntil)
             {
                 kidsPraiseText.text = "";
@@ -602,91 +575,12 @@ namespace UkkazuToddlAR
             }
             if (kidsAccepting && kidsHud.activeSelf &&
                 !kidsSettingsPanel.activeSelf)
-                DetectKidsTap();
-        }
-
-        void DetectKidsTap()
-        {
-            Vector2 pos = Vector2.zero;
-            bool pressed = false, released = false;
-#if ENABLE_INPUT_SYSTEM
-            if (Touchscreen.current != null)
-            {
-                var touch = Touchscreen.current.primaryTouch;
-                pos = touch.position.ReadValue();
-                pressed = touch.press.wasPressedThisFrame;
-                released = touch.press.wasReleasedThisFrame;
-            }
-            else if (Mouse.current != null)
-            {
-                pos = Mouse.current.position.ReadValue();
-                pressed = Mouse.current.leftButton.wasPressedThisFrame;
-                released = Mouse.current.leftButton.wasReleasedThisFrame;
-            }
-#elif ENABLE_LEGACY_INPUT_MANAGER
-            if (Input.touchCount > 0)
-            {
-                var t = Input.GetTouch(0);
-                pos = t.position;
-                pressed = t.phase == TouchPhase.Began;
-                released = t.phase == TouchPhase.Ended;
-            }
-            else
-            {
-                pos = Input.mousePosition;
-                pressed = Input.GetMouseButtonDown(0);
-                released = Input.GetMouseButtonUp(0);
-            }
-#endif
-            if (pressed)
-            {
-                tapTracking = true;
-                tapStartPos = pos;
-                tapStartTime = Time.time;
-            }
-            if (released && tapTracking)
-            {
-                tapTracking = false;
-                // Ketukan singkat + tidak banyak bergerak = ketuk balon.
-                // Seretan panjang = memutar pandangan.
-                if (Time.time - tapStartTime > 0.45f) return;
-                if (Vector2.Distance(pos, tapStartPos) > 60f) return;
-                // Abaikan ketukan di tombol orang tua/rumah (sudut).
-                if (pos.x < Screen.width * 0.14f &&
-                    pos.y > Screen.height * 0.82f) return;
-                if (pos.x > Screen.width * 0.84f &&
-                    pos.y < Screen.height * 0.18f) return;
-                HandleKidsTap(pos);
-            }
+                DetectTapGeneric(HandleKidsTap);
         }
 
         void HandleKidsTap(Vector2 screenPos)
         {
-            Balloon hit = null;
-            Ray ray = PlayerCamera.ScreenPointToRay(screenPos);
-            if (Physics.Raycast(ray, out RaycastHit rh, 30f))
-            {
-                foreach (var b in balloons)
-                    if (b.go != null &&
-                        rh.transform.IsChildOf(b.go.transform))
-                    { hit = b; break; }
-            }
-            if (hit == null)
-            {
-                // Cadangan ramah anak: balon terdekat di layar
-                // dalam radius ketuk besar.
-                float best = 220f;
-                foreach (var b in balloons)
-                {
-                    if (b.go == null) continue;
-                    Vector3 sp = PlayerCamera.WorldToScreenPoint(
-                        b.go.transform.position);
-                    if (sp.z < 0f) continue;
-                    float d = Vector2.Distance(screenPos,
-                        new Vector2(sp.x, sp.y));
-                    if (d < best) { best = d; hit = b; }
-                }
-            }
+            Balloon hit = FindBalloonAt(screenPos);
             if (hit == null) return;
             if (hit.isTarget) KidsCorrect(hit);
             else KidsWrong(hit);

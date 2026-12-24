@@ -75,6 +75,12 @@ namespace UkkazuToddlAR
             BuildCanvas();
             BuildHub();
             BuildKidsUI();
+            BuildSharedUI();
+            BuildCariUI();
+            BuildHurufUI();
+            BuildHijaiyahUI();
+            BuildMusikUI();
+            BuildHewanUI();
             ShowHub();
             StartCoroutine(StartWebcam());
             InitGyro();
@@ -86,12 +92,18 @@ namespace UkkazuToddlAR
             UpdateLook();
             UpdateWebcamQuad();
             if (kidsActive) KidsUpdate();
+            if (cariActive) CariUpdate();
+            if (hurufActive) HurufUpdate();
+            if (hijaiyahActive) HijaiyahUpdate();
+            if (musikActive) MusikUpdate();
+            if (hewanActive) HewanUpdate();
             // Musik latar lembut: nada pentatonik pelan bergiliran.
+            // Diam saat Musik Bintang supaya nada anak terdengar jelas.
             musicTimer -= Time.deltaTime;
             if (musicTimer <= 0f)
             {
                 musicTimer = 1.15f;
-                if (soundOn)
+                if (soundOn && !musikActive)
                 {
                     float[] notes = { 523.25f, 587.33f, 659.25f, 783.99f, 880f };
                     Play(Tone(notes[UnityEngine.Random.Range(0, notes.Length)],
@@ -587,24 +599,35 @@ namespace UkkazuToddlAR
         {
             hubPanel = MakePanel("Hub", new Color32(20, 90, 110, 150));
             MakeMascot(hubPanel.transform, new Vector2(0.5f, 1f),
-                new Vector2(-560f, -130f), 200f);
+                new Vector2(-720f, -105f), 170f);
             MakeText(hubPanel.transform, "UKKAZU ToddlAR", 92, Color.white,
-                new Vector2(0f, 0.83f), new Vector2(1f, 0.99f),
+                new Vector2(0f, 0.85f), new Vector2(1f, 0.995f),
                 Vector2.zero, Vector2.zero, TextAnchor.MiddleCenter, true);
             MakeText(hubPanel.transform,
-                "Game AR untuk anak TK — putar badanmu, main di ruanganmu!",
-                36, Cream, new Vector2(0f, 0.76f), new Vector2(1f, 0.84f),
+                "Pilih game, putar badanmu, main di ruanganmu!",
+                36, Cream, new Vector2(0f, 0.78f), new Vector2(1f, 0.855f),
                 Vector2.zero, Vector2.zero, TextAnchor.MiddleCenter, true);
 
-            HubCard(0, "TANGKAP\nWARNA & ANGKA",
-                "Ketuk balon warna dan\nangka yang diminta", Orange, true,
-                EnterKidsGame);
-            HubCard(1, "UKKAS CARI\nBINTANG", "Segera hadir", Grey, false, null);
-            HubCard(2, "HEWAN JINAK\nUKKAS", "Segera hadir", Grey, false, null);
+            // Enam game dalam kisi 3 x 2 kartu besar.
+            HubCard(0, 0, "TANGKAP WARNA\n& ANGKA",
+                "Ketuk balon warna dan angka", Orange, EnterKidsGame);
+            HubCard(1, 0, "UKKAS CARI\nBINTANG",
+                "Cari Ukkas yang bersembunyi", Teal, EnterCariGame);
+            HubCard(2, 0, "TANGKAP\nHURUF",
+                "Ketuk huruf A sampai Z", Pink, EnterHurufGame);
+            HubCard(0, 1, "HIJAIYAH\nTERBANG",
+                "Ketuk huruf hijaiyah", new Color32(90, 170, 90, 255),
+                EnterHijaiyahGame);
+            HubCard(1, 1, "MUSIK\nBINTANG",
+                "Ketuk bintang, buat lagu", new Color32(150, 100, 210, 255),
+                EnterMusikGame);
+            HubCard(2, 1, "HEWAN JINAK\nUKKAS",
+                "Beri makan dan elus hewan", new Color32(230, 160, 60, 255),
+                EnterHewanGame);
 
             var snd = MakeButton(hubPanel.transform, "", Navy,
                 new Vector2(0f, 0f), new Vector2(0f, 0f),
-                new Vector2(80f, 44f), new Vector2(520f, 144f),
+                new Vector2(80f, 36f), new Vector2(520f, 128f),
                 () =>
                 {
                     soundOn = !soundOn; SaveSharedSettings();
@@ -613,31 +636,33 @@ namespace UkkazuToddlAR
             hubSoundText = snd.GetComponentInChildren<Text>();
             var vib = MakeButton(hubPanel.transform, "", Navy,
                 new Vector2(0f, 0f), new Vector2(0f, 0f),
-                new Vector2(550f, 44f), new Vector2(990f, 144f),
+                new Vector2(550f, 36f), new Vector2(990f, 128f),
                 () =>
                 {
                     vibrateOn = !vibrateOn; SaveSharedSettings();
                     RefreshHubSettings();
                 }, 34);
             hubVibrateText = vib.GetComponentInChildren<Text>();
-            hubInfoText = MakeText(hubPanel.transform, "Ukkazu Studio", 28,
+            hubInfoText = MakeText(hubPanel.transform,
+                "Game lain segera hadir — Ukkazu Studio", 28,
                 Cream, new Vector2(0.55f, 0f), new Vector2(1f, 0.09f),
-                new Vector2(0f, 44f), new Vector2(-80f, 0f),
+                new Vector2(0f, 36f), new Vector2(-80f, 0f),
                 TextAnchor.MiddleRight);
             RefreshHubSettings();
         }
 
-        void HubCard(int index, string title, string sub, Color bg,
-            bool enabled, Action onClick)
+        void HubCard(int col, int row, string title, string sub, Color bg,
+            Action onClick)
         {
-            float w = 520f, gap = 48f;
-            float total = w * 3 + gap * 2;
-            float x = -total / 2f + index * (w + gap);
+            float w = 560f, h = 280f, gapX = 40f, gapY = 36f;
+            float totalW = w * 3 + gapX * 2;
+            float x = -totalW / 2f + col * (w + gapX);
+            float yTop = 150f - row * (h + gapY);
             var btn = MakeButton(hubPanel.transform, "", bg,
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(x, -260f), new Vector2(x + w, 260f),
-                enabled ? onClick : null, 40);
-            btn.interactable = enabled;
+                new Vector2(x, yTop - h), new Vector2(x + w, yTop),
+                onClick, 40);
+            int index = row * 3 + col;
             if (index == 0)
             {
                 var cols = new[]
@@ -649,30 +674,72 @@ namespace UkkazuToddlAR
                 for (int i = 0; i < 3; i++)
                     MakeBox(btn.transform, "Balloon" + i, cols[i],
                         new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                        new Vector2((i - 1) * 150f, -140f),
-                        new Vector2(130f, 155f), Sprites.Circle);
-                MakeText(btn.transform, "3", 84, Color.white,
+                        new Vector2((i - 1) * 130f, -58f),
+                        new Vector2(105f, 125f), Sprites.Circle);
+                MakeText(btn.transform, "3", 68, Color.white,
                     new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                    new Vector2(-65f, -225f), new Vector2(65f, -60f),
+                    new Vector2(-52f, -150f), new Vector2(52f, -30f),
                     TextAnchor.MiddleCenter, true);
+            }
+            else if (index == 1)
+            {
+                MakeBox(btn.transform, "Icon",
+                    new Color32(245, 197, 40, 255),
+                    new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                    new Vector2(-80f, -66f), new Vector2(130f, 130f),
+                    Sprites.Star);
+                MakeMascot(btn.transform, new Vector2(0.5f, 1f),
+                    new Vector2(95f, -72f), 135f);
+            }
+            else if (index == 2)
+            {
+                MakeText(btn.transform, "A  B  C", 84, Color.white,
+                    new Vector2(0f, 0.6f), new Vector2(1f, 0.99f),
+                    Vector2.zero, Vector2.zero, TextAnchor.MiddleCenter, true);
+            }
+            else if (index == 3)
+            {
+                MakeBox(btn.transform, "Icon",
+                    new Color32(245, 197, 40, 255),
+                    new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                    new Vector2(-95f, -66f), new Vector2(125f, 125f),
+                    Sprites.Star);
+                MakeText(btn.transform, "Ba", 84, Color.white,
+                    new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                    new Vector2(10f, -150f), new Vector2(190f, -30f),
+                    TextAnchor.MiddleCenter, true);
+            }
+            else if (index == 4)
+            {
+                var cols = new[]
+                {
+                    new Color32(231, 76, 60, 255),
+                    new Color32(245, 197, 66, 255),
+                    new Color32(60, 190, 90, 255),
+                    new Color32(52, 152, 219, 255),
+                };
+                for (int i = 0; i < 4; i++)
+                    MakeBox(btn.transform, "Note" + i, cols[i],
+                        new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                        new Vector2((i - 1.5f) * 105f, -62f - (i % 2) * 26f),
+                        new Vector2(95f, 95f), Sprites.Star);
             }
             else
             {
-                MakeBox(btn.transform, "Icon",
-                    new Color(1f, 1f, 1f, 0.6f),
+                MakeBox(btn.transform, "Icon", Pink,
                     new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                    new Vector2(0f, -150f), new Vector2(180f, 180f),
-                    index == 1 ? Sprites.Star : Sprites.Heart);
+                    new Vector2(-85f, -66f), new Vector2(125f, 125f),
+                    Sprites.Heart);
+                MakeMascot(btn.transform, new Vector2(0.5f, 1f),
+                    new Vector2(95f, -72f), 135f);
             }
-            MakeText(btn.transform, title, 56,
-                enabled ? Color.white : new Color(1f, 1f, 1f, 0.8f),
-                new Vector2(0f, 0.32f), new Vector2(1f, 0.66f),
-                new Vector2(16f, 0f), new Vector2(-16f, 0f),
+            MakeText(btn.transform, title, 50, Color.white,
+                new Vector2(0f, 0.26f), new Vector2(1f, 0.62f),
+                new Vector2(14f, 0f), new Vector2(-14f, 0f),
                 TextAnchor.MiddleCenter, true);
-            MakeText(btn.transform, sub, 34,
-                enabled ? Color.white : new Color(1f, 1f, 1f, 0.75f),
-                new Vector2(0f, 0.04f), new Vector2(1f, 0.32f),
-                new Vector2(20f, 0f), new Vector2(-20f, 0f),
+            MakeText(btn.transform, sub, 31, Color.white,
+                new Vector2(0f, 0.02f), new Vector2(1f, 0.26f),
+                new Vector2(16f, 0f), new Vector2(-16f, 0f),
                 TextAnchor.MiddleCenter, true);
         }
 
@@ -687,6 +754,12 @@ namespace UkkazuToddlAR
         void ShowHub()
         {
             KidsCleanup();
+            CariCleanup();
+            HurufCleanup();
+            HijaiyahCleanup();
+            MusikCleanup();
+            HewanCleanup();
+            if (parentPanel != null) parentPanel.SetActive(false);
             if (hubPanel != null) hubPanel.SetActive(true);
             RefreshHubSettings();
         }
