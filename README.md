@@ -7,6 +7,20 @@ di HP yang tidak mendukung ARCore).
 
 > Ukkazu MonstAR adalah aplikasi terpisah dan **tidak** termasuk di sini.
 
+## Preview
+
+![Hub Ukkazu ToddlAR](docs/images/hub.svg)
+
+| | |
+|---|---|
+| ![Tangkap Warna & Angka](docs/images/tangkap-warna-angka.svg)<br>**Tangkap Warna & Angka** — ketuk balon warna atau angka yang diminta. | ![Ukkas Cari Bintang](docs/images/ukkas-cari-bintang.svg)<br>**Ukkas Cari Bintang** — putar badan mencari Ukkas yang bersembunyi di ruangan. |
+| ![Tangkap Huruf](docs/images/tangkap-huruf.svg)<br>**Tangkap Huruf** — ketuk balon huruf yang diminta, dapat contoh bendanya. | ![Hijaiyah Terbang](docs/images/hijaiyah-terbang.svg)<br>**Hijaiyah Terbang** — ketuk balon huruf hijaiyah, nama huruf tampil Latin. |
+| ![Musik Bintang](docs/images/musik-bintang.svg)<br>**Musik Bintang** — ketuk bintang bernada, atau ikuti nada Ukkas. | ![Hewan Jinak Ukkas](docs/images/hewan-jinak.svg)<br>**Hewan Jinak Ukkas** — beri makan apel dan elus anak hewan lucu. |
+
+> Preview ilustrasi tampilan game (bukan screenshot perangkat);
+> screenshot asli menyusul setelah tes fisik.
+
+
 ## Game di dalamnya
 
 Enam game dalam kisi kartu besar di layar hub, semuanya bisa dimainkan.
@@ -71,44 +85,6 @@ orang tua membacakan instruksi adalah bagian dari desain main bersama.
 - Orang tua mendampingi selama bermain.
 - Anak cukup memutar badan pelan-pelan, tidak perlu berlari.
 - Berhenti bila anak pusing atau lelah. Sesi bebas, tidak ada hukuman kalah.
-
-## Cara build
-
-- Unity **6.7 (6000.7.1f1)** + Android Build Support (OpenJDK, Android SDK & NDK).
-- Buka folder project ini di Unity Hub, tunggu kompilasi selesai.
-- Sekali di awal: menu **Ukkazu > Siapkan Project Android**
-  (company Ukkazu Studio, package id `id.ukkazu.toddlar`, landscape,
-  min API 24, Input System saja).
-- Colok HP (USB debugging), lalu **File > Build And Run**, atau
-  **Ukkazu > Build APK Tes** untuk membuat file APK.
-- Izinkan kamera saat aplikasi pertama dibuka.
-
-Tidak perlu menyusun scene/prefab/UI manual: semua dibuat dari kode
-(bootstrap otomatis). Scene `Assets/Scenes/Main.unity` hanya wadah kosong.
-
-## Cara menambah game baru
-
-Struktur kode dibuat modular supaya game berikutnya tinggal menambah modul:
-
-1. Buat folder `Assets/Scripts/<NamaGame>/` berisi file C# dengan
-   `public partial class Hub` di namespace `UkkazuToddlAR`
-   (contoh: `Assets/Scripts/TangkapWarnaAngka/TangkapWarnaAngka.cs`).
-2. Modul menyediakan: `Build<...>UI()` (dipanggil sekali dari `Awake`),
-   `Enter<...>Game()` (dari kartu hub, bungkus dengan `EnterWithSafety`),
-   update per frame bila perlu (dipanggil dari `Update` saat game aktif),
-   dan cleanup saat kembali ke hub (dipanggil dari `ShowHub`).
-3. Tambahkan satu kartu di `BuildHub()`
-   (`Assets/Scripts/Hub/UkkazuToddlAR.cs`) yang memanggil `Enter<...>Game()`.
-4. Pakai fondasi bersama (`Assets/Scripts/Shared/ToddlARShared.cs`):
-   `MakeGameHud` (banner instruksi + bintang + tombol tahan RUMAH/ORANG
-   TUA), `OpenParentSettings`, `DetectTapGeneric`, `FindBalloonAt`,
-   `TapHitsObject`, `AnimateBalloons/UpdateConfetti/SpawnConfetti/
-   SpawnHearts`, `MakeCharacter` (Ukkas/Momo/Boni/kucing/ayam/apel/bola/
-   bintang prosedural), `OrbitPos/CamYaw`, `Play/PlayMelody`. Simpan
-   pengaturan per game dengan prefix PlayerPrefs sendiri
-   (mis. `ToddlAR<NamaGame>...`).
-5. Aturan game anak tetap: tanpa kalah/timer/hukuman, tombol sangat besar,
-   teks sangat besar, tombol keluar/orang tua ditahan 2 detik.
 
 ## Lisensi
 
