@@ -60,7 +60,7 @@ namespace UkkazuToddlAR.EditorTools
             PlayerSettings.allowedAutorotateToLandscapeLeft = true;
             PlayerSettings.allowedAutorotateToLandscapeRight = true;
             PlayerSettings.Android.minSdkVersion =
-                AndroidSdkVersions.AndroidApiLevel24;
+                AndroidSdkVersions.AndroidApiLevel26;
             PlayerSettings.Android.targetSdkVersion =
                 AndroidSdkVersions.AndroidApiLevelAuto;
             EditorUserBuildSettings.SwitchActiveBuildTarget(
@@ -71,7 +71,7 @@ namespace UkkazuToddlAR.EditorTools
                       "(USB debugging), lalu Ukkazu > Build APK Tes, " +
                       "atau File > Build And Run.");
             EditorUtility.DisplayDialog("Ukkazu ToddlAR",
-                "Project siap untuk Android (landscape, min API 24).\n\n" +
+                "Project siap untuk Android (landscape, min API 26 (Android 8.0+)).\n\n" +
                 "Berikutnya: colok HP dengan USB debugging, lalu " +
                 "Ukkazu > Build APK Tes, atau File > Build And Run.",
                 "OK");
