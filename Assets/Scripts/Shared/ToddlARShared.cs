@@ -166,7 +166,10 @@ namespace UkkazuToddlAR
         {
             pos = Vector2.zero; pressed = released = held = false;
 #if ENABLE_INPUT_SYSTEM
-            if (Touchscreen.current != null)
+            if (Touchscreen.current != null &&
+                (Touchscreen.current.primaryTouch.press.isPressed ||
+                 Touchscreen.current.primaryTouch.press
+                     .wasReleasedThisFrame))
             {
                 var touch = Touchscreen.current.primaryTouch;
                 pos = touch.position.ReadValue();
@@ -216,14 +219,52 @@ namespace UkkazuToddlAR
             if (released && tapTracking)
             {
                 tapTracking = false;
-                if (Time.time - tapStartTime > 0.45f) return;
-                if (Vector2.Distance(pos, tapStartPos) > 60f) return;
+                // Ambang longgar ramah jari anak: ketukan boleh agak
+                // lama dan agak bergeser, tetap dihitung ketuk.
+                if (Time.time - tapStartTime > 0.7f) return;
+                if (Vector2.Distance(pos, tapStartPos) > 110f) return;
                 if (pos.x < Screen.width * 0.14f &&
                     pos.y > Screen.height * 0.82f) return;
                 if (pos.x > Screen.width * 0.84f &&
                     pos.y < Screen.height * 0.18f) return;
+                SpawnTapRipple(pos);
                 onTap(pos);
             }
+        }
+
+        // Umpan balik visual tiap ketukan terbaca: bintang kuning
+        // membesar lalu memudar di titik ketuk, mengenai apa pun.
+        void SpawnTapRipple(Vector2 screenPos)
+        {
+            if (canvas == null) return;
+            var img = MakeBox(canvas.transform, "TapRipple",
+                new Color32(245, 197, 40, 255), Vector2.zero,
+                new Vector2(0.5f, 0.5f), Vector2.zero,
+                new Vector2(70f, 70f), Sprites.Star);
+            img.raycastTarget = false;
+            var rt = img.rectTransform;
+            float sx = 1920f / Mathf.Max(1, Screen.width);
+            float sy = 1080f / Mathf.Max(1, Screen.height);
+            rt.anchoredPosition = new Vector2(screenPos.x * sx,
+                screenPos.y * sy);
+            StartCoroutine(TapRippleRoutine(img));
+        }
+
+        System.Collections.IEnumerator TapRippleRoutine(Image img)
+        {
+            float t = 0f;
+            while (t < 0.45f && img != null)
+            {
+                t += Time.deltaTime;
+                float k = t / 0.45f;
+                float size = Mathf.Lerp(70f, 190f, k);
+                img.rectTransform.sizeDelta = new Vector2(size, size);
+                var c = img.color;
+                c.a = 1f - k;
+                img.color = c;
+                yield return null;
+            }
+            if (img != null) Destroy(img.gameObject);
         }
 
         // Balon yang kena ketuk: raycast dulu, cadangan balon terdekat
@@ -340,7 +381,7 @@ namespace UkkazuToddlAR
             go.transform.SetParent(parent, false);
             go.transform.localPosition = pos;
             go.transform.localScale = scale;
-            go.GetComponent<Renderer>().material = ColoredMaterial(color);
+            ApplyColor(go, color);
             var col = go.GetComponent<Collider>();
             if (col != null) Destroy(col);
             return go;
@@ -369,11 +410,14 @@ namespace UkkazuToddlAR
             go.transform.SetParent(parent, false);
             go.transform.localPosition = pos;
             go.transform.localScale = Vector3.one * size;
-            var sh = Shader.Find("Sprites/Default");
-            var mat = new Material(sh != null ? sh : UnlitShader());
-            mat.mainTexture = tex;
-            mat.color = color;
-            go.GetComponent<Renderer>().material = mat;
+            var sh = TransparentShader();
+            if (sh != null)
+            {
+                var mat = new Material(sh);
+                mat.mainTexture = tex;
+                mat.color = color;
+                go.GetComponent<Renderer>().material = mat;
+            }
             var col = go.GetComponent<Collider>();
             if (col != null) Destroy(col);
             return go;

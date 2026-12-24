@@ -163,9 +163,13 @@ namespace UkkazuToddlAR
             Destroy(quad.GetComponent<Collider>());
             quad.transform.SetParent(PlayerCamera.transform, false);
             quad.transform.localPosition = new Vector3(0f, 0f, 45f);
-            var mat = new Material(UnlitShader());
-            mat.mainTexture = webcam;
-            quad.GetComponent<Renderer>().material = mat;
+            var sh = UnlitShader();
+            if (sh != null)
+            {
+                var mat = new Material(sh);
+                mat.mainTexture = webcam;
+                quad.GetComponent<Renderer>().material = mat;
+            }
             webcamQuad = quad;
             webcamQuadW = 0;
             UpdateWebcamQuad();
@@ -199,22 +203,60 @@ namespace UkkazuToddlAR
                 : new Vector3(worldW, worldH * mirror, 1f);
         }
 
+        // PENTING: shader bawaan dari Shader.Find("Standard"/"Unlit/...")
+        // ter-strip dari build Android karena tidak ada material asset
+        // yang mereferensikannya -> Shader.Find mengembalikan null,
+        // new Material(null) melempar exception, spawn objek terputus
+        // di tengah (balon/karakter tampil pink magenta polos dan
+        // tidak terdaftar sebagai target ketuk). Karena itu shader
+        // milik sendiri dimuat dari Resources (selalu ikut build).
+        static Shader cachedUnlit, cachedTransparent;
+
         static Shader UnlitShader()
         {
-            var s = Shader.Find("Universal Render Pipeline/Unlit");
-            if (s == null) s = Shader.Find("Unlit/Texture");
-            if (s == null) s = Shader.Find("Sprites/Default");
-            return s;
+            if (cachedUnlit == null)
+            {
+                cachedUnlit = Resources.Load<Shader>("ToddlARUnlit");
+                if (cachedUnlit == null)
+                    cachedUnlit = Shader.Find("Sprites/Default");
+                if (cachedUnlit == null)
+                    cachedUnlit = Shader.Find("Unlit/Texture");
+            }
+            return cachedUnlit;
         }
 
+        static Shader TransparentShader()
+        {
+            if (cachedTransparent == null)
+            {
+                cachedTransparent =
+                    Resources.Load<Shader>("ToddlARTransparent");
+                if (cachedTransparent == null)
+                    cachedTransparent = Shader.Find("Sprites/Default");
+                if (cachedTransparent == null)
+                    cachedTransparent = UnlitShader();
+            }
+            return cachedTransparent;
+        }
+
+        // Tidak pernah mengembalikan material dari shader null.
         static Material ColoredMaterial(Color c)
         {
-            var s = Shader.Find("Universal Render Pipeline/Lit");
-            if (s == null) s = Shader.Find("Standard");
+            var s = UnlitShader();
+            if (s == null) return null;
             var m = new Material(s);
             m.color = c;
-            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
             return m;
+        }
+
+        // Pasang warna hanya bila material berhasil dibuat; bila gagal
+        // objek tetap tampil dengan material bawaan primitif (putih),
+        // bukan pink dan spawn tidak terputus.
+        static void ApplyColor(GameObject go, Color c)
+        {
+            var m = ColoredMaterial(c);
+            if (m != null)
+                go.GetComponent<Renderer>().material = m;
         }
 
         void InitGyro()

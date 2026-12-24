@@ -490,10 +490,12 @@ namespace UkkazuToddlAR
         {
             var root = new GameObject("Balloon");
             root.transform.position = pos;
+            var tapCol = root.AddComponent<SphereCollider>();
+            tapCol.radius = 0.8f; // area ketuk besar ramah jari anak
             var body = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             body.transform.SetParent(root.transform, false);
             body.transform.localScale = new Vector3(0.62f, 0.76f, 0.62f);
-            body.GetComponent<Renderer>().material = ColoredMaterial(color);
+            ApplyColor(body, color);
             var col = body.GetComponent<SphereCollider>();
             col.radius = 0.85f; // area ketuk ramah jari anak
             // Simpul + tali.
@@ -501,14 +503,13 @@ namespace UkkazuToddlAR
             knot.transform.SetParent(root.transform, false);
             knot.transform.localPosition = new Vector3(0f, -0.42f, 0f);
             knot.transform.localScale = new Vector3(0.12f, 0.07f, 0.12f);
-            knot.GetComponent<Renderer>().material = ColoredMaterial(color);
+            ApplyColor(knot, color);
             Destroy(knot.GetComponent<Collider>());
             var str = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             str.transform.SetParent(root.transform, false);
             str.transform.localPosition = new Vector3(0f, -0.85f, 0f);
             str.transform.localScale = new Vector3(0.015f, 0.42f, 0.015f);
-            str.GetComponent<Renderer>().material =
-                ColoredMaterial(new Color32(90, 90, 90, 255));
+            ApplyColor(str, new Color32(90, 90, 90, 255));
             Destroy(str.GetComponent<Collider>());
             // Wajah senyum: dua mata + pipi pink.
             Color eyeCol = color == ColorValues[8] ? Color.white : Navy;
@@ -518,16 +519,14 @@ namespace UkkazuToddlAR
                 eye.transform.SetParent(root.transform, false);
                 eye.transform.localPosition = new Vector3(sx, 0.08f, -0.30f);
                 eye.transform.localScale = Vector3.one * 0.07f;
-                eye.GetComponent<Renderer>().material =
-                    ColoredMaterial(eyeCol);
+                ApplyColor(eye, eyeCol);
                 Destroy(eye.GetComponent<Collider>());
                 var cheek = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 cheek.transform.SetParent(root.transform, false);
                 cheek.transform.localPosition =
                     new Vector3(sx * 1.7f, -0.06f, -0.28f);
                 cheek.transform.localScale = new Vector3(0.1f, 0.06f, 0.04f);
-                cheek.GetComponent<Renderer>().material =
-                    ColoredMaterial(Pink);
+                ApplyColor(cheek, Pink);
                 Destroy(cheek.GetComponent<Collider>());
             }
             TextMesh tm = null;
@@ -635,7 +634,7 @@ namespace UkkazuToddlAR
                 go.transform.position = at;
                 go.transform.localScale = Vector3.one *
                     UnityEngine.Random.Range(0.07f, 0.14f);
-                go.GetComponent<Renderer>().material = ColoredMaterial(
+                ApplyColor(go,
                     ColorValues[UnityEngine.Random.Range(0, 7)]);
                 Destroy(go.GetComponent<Collider>());
                 confetti.Add(new Confetti

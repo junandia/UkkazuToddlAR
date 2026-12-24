@@ -1,6 +1,18 @@
 # Ukkazu ToddlAR — Daftar Cek Tes Langsung
 
-Belum dites fisik. Setelah clone/pull repo ini:
+Tes fisik pertama (2026-12-24) menemukan balon/karakter pink magenta
+polos dan tidak bisa diklik: shader bawaan `Standard` ter-strip dari
+build. Sudah diperbaiki dengan shader sendiri di `Assets/Resources/`
+(ToddlARUnlit/ToddlARTransparent) + area ketuk balon diperbesar +
+riple bintang tiap ketukan terbaca. Verifikasi ulang sesudah pull:
+
+- [ ] Balon berwarna sesuai namanya (merah benar merah), wajah senyum
+      dan tali tampil, bukan lingkaran pink polos.
+- [ ] Ukkas/Momo/Boni/hewan tampil utuh berwarna, bukan oval pink.
+- [ ] Ketuk balon/karakter/bintang: riak bintang kuning muncul di
+      titik ketuk dan game merespons (benar/salah/ketemu).
+
+Setelah clone/pull repo ini:
 
 1. Buka folder project di Unity 6.7, tunggu kompilasi (Console bersih?).
    Scene `Assets/Scenes/Main.unity` terbuka otomatis. Kalau yang tampil
